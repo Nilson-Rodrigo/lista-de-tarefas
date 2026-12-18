@@ -1,12 +1,14 @@
 """Ponto de entrada da aplicação FastAPI."""
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.database import Base, Settings, criar_engine
-from app.routers.tarefas import router
+from app.controllers.tarefas import router
+from app.services.tarefa_service import TarefaNaoEncontrada
 
 
 def create_app(database_url: str | None = None) -> FastAPI:
@@ -30,7 +32,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
     app = FastAPI(
         title="API Lista de Tarefas",
         description="CRUD acadêmico de tarefas — Programação para Internet II.",
-        version="1.0.0",
+        version="2.0.0",
         lifespan=lifespan,
     )
     app.add_middleware(
@@ -41,6 +43,10 @@ def create_app(database_url: str | None = None) -> FastAPI:
         allow_headers=["Content-Type"],
     )
     app.include_router(router)
+
+    @app.exception_handler(TarefaNaoEncontrada)
+    async def tarefa_nao_encontrada(request: Request, erro: TarefaNaoEncontrada):
+        return JSONResponse(status_code=404, content={"detail": str(erro)})
 
     @app.get("/", tags=["API"])
     def inicio():
