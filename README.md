@@ -2,7 +2,7 @@
 
 Aplicação acadêmica de gestão de tarefas com temática espacial, o copiloto **Jivas** e áudio ambiente sintetizado. Desenvolvida para Programação para Internet II.
 
-O frontend React pode ser instalado no celular como PWA e publicado no GitHub Pages. A API FastAPI é um serviço separado, com persistência PostgreSQL em produção.
+O frontend React pode ser instalado no celular como PWA. Para a Guara Cloud, um container serve React e FastAPI no mesmo domínio, com PostgreSQL em um serviço separado.
 
 ## Funcionalidades
 
@@ -17,7 +17,9 @@ O frontend React pode ser instalado no celular como PWA e publicado no GitHub Pa
 
 ```text
 lista-de-tarefas/
-├── .github/workflows/pages.yml     # CI/deploy do frontend
+├── Dockerfile                     # Build integrado de React + FastAPI
+├── .dockerignore
+├── .github/workflows/pages.yml     # Deploy alternativo manual
 ├── backend/
 │   ├── main.py                     # Entrypoint Vercel
 │   ├── app/
@@ -119,7 +121,30 @@ npm run build
 npm run preview
 ```
 
-## GitHub Pages + Vercel — publicação
+## Publicação principal — Guara Cloud
+
+O Dockerfile multi-stage, na raiz, compila o frontend com URLs relativas (mesmo domínio), instala as dependências Python e copia os arquivos compilados para `backend/frontend_dist` no ambiente local equivalente (no container: `/app/frontend_dist`). A aplicação serve tanto a PWA em `/` quanto a API em `/tarefas/` e a documentação em `/docs`. A rota `/healthz` verifica se a aplicação está respondendo após o startup; não executa uma consulta nova a cada chamada.
+
+1. Crie o projeto `lista-de-tarefas` no painel da Guara Cloud.
+2. Adicione PostgreSQL pelo catálogo (versão 16, nome do serviço `postgres`, banco `tarefas`, armazenamento inicial de 1 GiB para teste). Aguarde o estado saudável.
+3. Crie um Serviço Personalizado do tipo Web chamado `web`, selecione GitHub (Dockerfile), o repositório, branch `main`, diretório raiz `/`. A porta do container e do serviço deve ser 3000.
+4. Em Variáveis, defina `DATABASE_URL` com a string **privada** do PostgreSQL criado no mesmo projeto. Não substitua a senha por um valor fictício nem marque Build. O container requer PostgreSQL e falha se a configuração estiver ausente.
+5. Faça o deploy e teste o endereço HTTPS público, `/healthz` e `/docs`. Não é necessário configurar CORS para o acesso de mesma origem.
+6. No celular, abra o endereço HTTPS público e instale a PWA pelo navegador.
+
+Se preferir reaproveitar o Neon, também pode usar sua string de conexão PostgreSQL no serviço web da Guara, sem criar um novo banco. Para concentrar tudo na Guara, use o PostgreSQL privado do projeto.
+
+Para verificar o container localmente, com Docker disponível:
+
+```bash
+docker build -t feito-guara .
+# Crie um arquivo .env privado fora da imagem com a DATABASE_URL real de um banco de teste acessível ao container.
+docker run --rm -p 3000:3000 --env-file backend/.env feito-guara
+```
+
+A URL do PostgreSQL precisa ser acessível **de dentro** do container; localhost aponta para o próprio container. A base é persistente no serviço do banco, não no container web. Use apenas dados fictícios enquanto não houver autenticação.
+
+## Publicação alternativa — GitHub Pages + Vercel
 
 > GitHub Pages publica arquivos estáticos. Não executa FastAPI/Python ou PostgreSQL. Neste projeto, o frontend fica no GitHub Pages; o backend na Vercel; e o banco PostgreSQL em um provedor persistente (por exemplo, Neon).
 
@@ -167,7 +192,7 @@ Se já enviou a primeira versão, mantenha a pasta `.git` da cópia local. Crie 
 
    https://nilson-rodrigo.github.io/lista-de-tarefas/
 
-O workflow incluído instala as dependências, compila React com a base adequada ao nome do repositório e envia o conteúdo de frontend/dist ao GitHub Pages. Ele não envia o backend nem credenciais. A URL só funcionará depois de um deploy bem-sucedido e da configuração da API.
+O workflow manual incluído instala as dependências, compila React com a base adequada ao nome do repositório e envia o conteúdo de frontend/dist ao GitHub Pages. Ele não envia o backend nem credenciais. A URL só funcionará depois de um deploy bem-sucedido e da configuração da API.
 
 Se o build falhar ou mostrar erro de conexão, revise a variável VITE_API_URL, a disponibilidade do backend Vercel, os logs e a configuração CORS. Alterar uma variável de build exige novo build/deploy. Não é preciso hospedar o frontend na Vercel quando o GitHub Pages é utilizado.
 
@@ -189,4 +214,4 @@ O aplicativo é uma PWA, não um APK nativo nem um app da Play Store. A instala�
 - Backend: 17 testes automatizados aprovados em SQLite temporário, incluindo testes diretos do service e testes de API.
 - Frontend: build de produção bem-sucedido com base /lista-de-tarefas/; manifesto e service worker gerados.
 - Teste manual automatizado no navegador Chromium: CRUD completo com API real local, busca, filtro, orientações Jivas, som ativado/desativado, layout móvel de 390 px, service worker ativo e abertura do shell offline.
-- PostgreSQL remoto, GitHub Pages e Vercel deverão ser configurados e validados na conta da equipe.
+- PostgreSQL remoto e a publicação na Guara Cloud ou nas plataformas alternativas deverão ser validados na conta da equipe.
