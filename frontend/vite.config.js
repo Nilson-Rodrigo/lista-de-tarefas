@@ -29,6 +29,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,png,webp,ico,svg,woff2}"],
         navigateFallback: "index.html",
+        // No deploy integrado, a PWA não deve tomar o lugar da API ou do Swagger.
+        navigateFallbackDenylist: [/^\/(docs|redoc|tarefas|healthz)(?:\/|$)/, /^\/openapi\.json$/, /^\/\.well-known\//],
         cleanupOutdatedCaches: true,
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },

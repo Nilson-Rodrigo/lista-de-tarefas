@@ -3,7 +3,7 @@ import {
   ArrowUpRight, CalendarDays, Check, CheckCircle2, Circle, ClipboardList, Clock3,
   ListTodo, Plus, Search, Pencil, Trash2, X, Loader2, AlertCircle, RefreshCw, Menu, Orbit, Sparkles, ArrowRight, Rocket, WifiOff, HelpCircle
 } from "lucide-react";
-import { api } from "./services/api";
+import { api, API_URL } from "./services/api";
 import SpaceSound from "./components/SpaceSound";
 import InstallApp from "./components/InstallApp";
 
@@ -153,7 +153,7 @@ export default function App() {
       <div className="side-bottom">
         <SpaceSound/>
         <InstallApp/>
-        <div className="side-line"/><a href={(import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/+$/, "") + "/docs"} target="_blank" rel="noreferrer" className="api-link"><span>Documentação da API</span><ArrowUpRight size={16}/></a>
+        <div className="side-line"/><a href={API_URL + "/docs"} target="_blank" rel="noreferrer" className="api-link"><span>Documentação da API</span><ArrowUpRight size={16}/></a>
       </div>
     </aside>
     <main>

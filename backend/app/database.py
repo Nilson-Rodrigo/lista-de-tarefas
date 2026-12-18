@@ -30,8 +30,8 @@ def criar_engine(database_url: str):
     url = make_url(database_url)
     if url.drivername == "postgresql":
         url = url.set(drivername="postgresql+psycopg")
-    if os.getenv("VERCEL") and url.get_backend_name() == "sqlite":
-        raise RuntimeError("Na Vercel configure DATABASE_URL com PostgreSQL persistente.")
+    if (os.getenv("VERCEL") or os.getenv("REQUIRE_POSTGRES") == "1") and url.get_backend_name() == "sqlite":
+        raise RuntimeError("Em produção configure DATABASE_URL com PostgreSQL persistente.")
     if url.get_backend_name() == "sqlite":
         return create_engine(url, connect_args={"check_same_thread": False})
     # O pool gerenciado pelo provedor evita abrir muitas conexões em funções serverless.
