@@ -1,56 +1,75 @@
-# feito. — Lista de Tarefas
+# feito. — Estação de Tarefas
 
-Aplicação web acadêmica de CRUD desenvolvida com **React + Vite** (frontend) e **FastAPI + SQLAlchemy + Pydantic** (backend). Disciplina: Programação para Internet II — IFPI.
+Aplicação acadêmica de gestão de tarefas com temática espacial, o copiloto **Jivas** e áudio ambiente sintetizado. Desenvolvida para Programação para Internet II.
 
-A proposta é permitir que uma pessoa organize seus afazeres: cadastrar tarefas, consultar, editar, marcar como concluída/reabrir e excluir. A interface inclui busca, filtros e indicadores de progresso. Os registros são armazenados no banco de dados, não no navegador.
+O frontend React pode ser instalado no celular como PWA e publicado no GitHub Pages. A API FastAPI é um serviço separado, com persistência PostgreSQL em produção.
 
-## Estrutura do projeto
+## Funcionalidades
+
+- Criar, consultar, editar, concluir/reabrir e excluir tarefas.
+- Busca, filtro de pendências/concluídas e indicadores de progresso.
+- Jivas: avatar original, orientação contextual e atalhos para ações reais do CRUD. Não é um chatbot de IA nem depende de chave de API.
+- Áudio ambiente espacial gerado pelo Web Audio API, opcional e ajustável. É uma interpretação artística, não uma gravação real de som no vácuo. O áudio não inicia sozinho e é interrompido quando a aba fica oculta.
+- Design responsivo com nebulosa e buraco negro, ilustração original e tema escuro.
+- PWA com ícones, manifesto, service worker e instalação pelo navegador. A interface pode abrir offline após uma visita bem-sucedida; consultar/salvar tarefas exige internet e uma API disponível. Não existe fila de sincronização offline.
+
+## Arquitetura do projeto
 
 ```text
 lista-de-tarefas/
+├── .github/workflows/pages.yml     # CI/deploy do frontend
 ├── backend/
-│   ├── main.py             # Entrypoint Vercel
+│   ├── main.py                     # Entrypoint Vercel
 │   ├── app/
-│   │   ├── main.py         # Aplicação e configurações
-│   │   ├── database.py     # Conexão e sessões SQLAlchemy
-│   │   ├── models.py       # Modelo persistente Tarefa
-│   │   ├── schemas.py      # Validação de entradas e saídas
-│   │   └── routers/
-│   │       └── tarefas.py  # Endpoints do CRUD
+│   │   ├── main.py                 # App, CORS e tratamento de exceções
+│   │   ├── database.py             # Conexões e sessões SQLAlchemy
+│   │   ├── models.py               # Modelo Tarefa
+│   │   ├── schemas.py              # Contratos Pydantic
+│   │   ├── controllers/
+│   │   │   └── tarefas.py          # Endpoints HTTP e injeção do service
+│   │   └── services/
+│   │       └── tarefa_service.py   # Regras e operações no banco
 │   ├── tests/
-│   │   └── test_tarefas.py
-│   ├── .env.example
-│   ├── compose.yaml        # PostgreSQL local opcional
+│   │   ├── test_tarefas.py
+│   │   └── test_tarefa_service.py
+│   ├── compose.yaml                # PostgreSQL local opcional
 │   └── requirements.txt
 └── frontend/
     ├── src/
-    │   ├── App.jsx         # Interface e estado React
-    │   ├── api.js          # Chamadas HTTP ao backend
-    │   └── styles.css      # Interface responsiva
-    ├── .env.example
-    ├── package.json
-    └── vercel.json
+    │   ├── App.jsx
+    │   ├── components/
+    │   │   ├── InstallApp.jsx
+    │   │   └── SpaceSound.jsx
+    │   ├── services/api.js
+    │   ├── assets/jivas-space.webp
+    │   ├── styles.css
+    │   └── space.css
+    ├── public/                     # Ícones instaláveis
+    ├── vite.config.js              # PWA e base path configurável
+    └── package.json
 ```
 
-## Funcionalidades e endpoints
+### Por que controllers e services?
 
-| Método | Endpoint | Finalidade | Sucesso |
-|---|---|---|---|
-| POST | /tarefas/ | Criar tarefa | 201 |
-| GET | /tarefas/ | Listar; filtrar por `concluida`; paginar por `offset` e `limite` | 200 |
-| GET | /tarefas/{id} | Consultar uma tarefa | 200 |
-| PUT | /tarefas/{id} | Editar título, descrição e situação | 200 |
-| DELETE | /tarefas/{id} | Excluir tarefa | 204 |
+O controller recebe a requisição, aplica a validação de entrada, injeta o service e devolve a resposta HTTP. O service contém as operações de negócio e persistência, sem importar FastAPI. O model SQLAlchemy descreve a tabela; os schemas Pydantic descrevem os dados recebidos e devolvidos. A sessão de banco é injetada no service, não criada dentro de cada operação. O projeto não usa repositories nem microsserviços, para manter o CRUD simples.
 
-O schema limita o título a 120 caracteres não vazios e a descrição a 1.000 caracteres. O modelo tem ID, título, descrição opcional, estado de conclusão e data de criação. Para recursos inexistentes, a API retorna 404; para entradas inválidas, 422.
+| Método | Endpoint | Sucesso |
+|---|---|---|
+| POST | /tarefas/ | 201 |
+| GET | /tarefas/ | 200 |
+| GET | /tarefas/{id} | 200 |
+| PUT | /tarefas/{id} | 200 |
+| DELETE | /tarefas/{id} | 204 |
 
-**Escopo:** CRUD de uma lista compartilhada, sem cadastro, autenticação ou isolamento entre usuários. É uma demonstração acadêmica. Se publicada, qualquer pessoa que tenha acesso à API poderá consultar e alterar as tarefas. Use dados fictícios; autenticação e autorização são necessárias antes de armazenar informações privadas ou disponibilizar listas pessoais.
+O contrato REST anterior foi preservado. Título vazio retorna 422; tarefa inexistente retorna 404. PUT permite marcar como concluída/reaberta.
 
-## 1. Rodar localmente (rápido, sem Docker)
+**Escopo acadêmico:** não há cadastro, autenticação ou listas individuais. Qualquer pessoa com acesso à API pode consultar e modificar as tarefas. Use exclusivamente dados fictícios em uma implantação pública. CORS não substitui autenticação.
 
-Requisitos: Python 3.12, Node.js 22.12+ ou 24 e npm. Abra a pasta do projeto no VS Code.
+## Execução local
 
-### Terminal 1 — Backend
+Requisitos: Python 3.12, Node.js 22.12+ (24 recomendado), npm.
+
+**Terminal 1 — Backend**:
 
 ```bash
 cd backend
@@ -60,27 +79,11 @@ python -m pip install -r requirements-dev.txt
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
-No Windows PowerShell, use `py -m venv .venv` e `.venv\Scripts\Activate.ps1`.
+No PowerShell: `py -m venv .venv` e `.venv\Scripts\Activate.ps1`.
 
-Sem arquivo `.env`, será usado automaticamente o arquivo SQLite `backend/tarefas.db`, persistente na máquina. A tabela é criada na inicialização.
+Sem `.env`, o backend usa SQLite persistente local (`tarefas.db`). Swagger: http://localhost:8000/docs.
 
-- API: http://localhost:8000/
-- Swagger UI: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
-
-### Terminal 2 — Frontend
-
-```bash
-cd frontend
-npm ci
-npm run dev
-```
-
-Abra http://localhost:5173/. Mantenha o terminal do backend aberto. Caso use outra porta no backend, crie `frontend/.env` baseado em `.env.example` e altere `VITE_API_URL`. Reinicie o Vite.
-
-## 2. Rodar localmente com PostgreSQL
-
-Se quiser demonstrar PostgreSQL, instale Docker/Compose. A partir de `backend/`:
+Para PostgreSQL local, dentro de `backend`:
 
 ```bash
 cp .env.example .env
@@ -88,81 +91,102 @@ docker compose up -d postgres
 docker compose ps
 ```
 
-A configuração do exemplo aponta para o PostgreSQL da máquina, na porta 5432. Se a porta estiver em uso por outro projeto, altere o mapeamento de porta no Compose e o endereço em `.env`. Não é necessário mudar o código. Aguarde o banco ficar saudável e execute o backend como no passo 1.
+Depois inicie o backend. Se a porta 5432 já estiver em uso, altere o mapeamento da porta e a URL em .env.
 
-No Windows, copie o arquivo usando `Copy-Item .env.example .env`. O volume preserva os dados ao desligar com `docker compose down`; não utilize `down -v` se quiser preservá-los.
+**Terminal 2 — Frontend**:
 
-## 3. Testes
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Acesse http://localhost:5173. O backend deve permanecer em execução. Para alterar o domínio da API, copie `.env.example` para `.env` e ajuste `VITE_API_URL`. Teste a instalação PWA usando um build de produção, não o servidor Vite em desenvolvimento.
+
+## Testes
 
 ```bash
 cd backend
 python -m pytest -v
 ```
 
-Os 15 casos foram executados com SQLite temporário, cobrindo operações do CRUD, filtro, paginação, 404, validação 422 e persistência após reinicialização.
+O banco dos testes é temporário e isolado da base de desenvolvimento ou de produção. Os testes do service independem de requisições HTTP.
 
 ```bash
 cd ../frontend
 npm ci
 npm run build
+npm run preview
 ```
 
-A compilação da interface foi validada. Um teste de ponta a ponta no Chromium, com os dois serviços executando localmente e SQLite, confirmou criação, conclusão, edição, busca, exclusão e persistência após recarregar a página. O layout foi conferido em desktop (1440 px) e celular (390 px). O teste da API incluiu a configuração de CORS local.
+## GitHub Pages + Vercel — publicação
 
-A integração PostgreSQL remoto e a execução na Vercel dependem da configuração do ambiente e não foram validadas online.
+> GitHub Pages publica arquivos estáticos. Não executa FastAPI/Python ou PostgreSQL. Neste projeto, o frontend fica no GitHub Pages; o backend na Vercel; e o banco PostgreSQL em um provedor persistente (por exemplo, Neon).
 
-## 4. Publicar na Vercel (dois projetos separados)
+### 1. Enviar a atualização ao GitHub
 
-A Vercel suporta FastAPI e Vite. Use dois projetos Vercel vinculados ao mesmo repositório GitHub, com diretórios raiz diferentes.
+Repositório: https://github.com/Nilson-Rodrigo/lista-de-tarefas
 
-### Publicar no GitHub
-
-Na pasta raiz (que contém `backend/` e `frontend/`), crie um repositório vazio no GitHub e execute:
+Se ainda não houver código no repositório, abra a pasta raiz desta versão no VS Code e faça:
 
 ```bash
 git init
 git add .
-git commit -m "feat: implementa CRUD de tarefas com FastAPI e React"
+git commit -m "feat: lista de tarefas espacial com Jivas e PWA"
 git branch -M main
-git remote add origin https://github.com/SEU-USUARIO/lista-de-tarefas.git
+git remote add origin https://github.com/Nilson-Rodrigo/lista-de-tarefas.git
 git push -u origin main
 ```
 
-Substitua SEU-USUARIO pelo seu login. O `.gitignore` evita versionar bancos SQLite, credenciais, dependências e artefatos gerados.
+Se já enviou a primeira versão, mantenha a pasta `.git` da cópia local. Crie a branch `feat/jivas-pwa`, copie os arquivos novos (inclusive `.github`) e remova apenas a pasta obsoleta `backend/app/routers`, que foi substituída por `controllers`. Preserve `.env` e dados locais. Confira as alterações com `git status` e `git diff`, faça commit/push e abra um pull request para main. Não force push.
 
-### Projeto 1 — backend
+### 2. Criar banco persistente e implantar a API
 
-1. Crie um banco PostgreSQL hospedado, por exemplo no [Neon](https://console.neon.tech/). Obtenha a URL de conexão de um usuário com senha e permissão de criar tabelas. Prefira a URL indicada como pooled pelo provedor para funções serverless.
-2. Abra [Vercel](https://vercel.com/dashboard) → **Add New → Project**. Importe seu repositório GitHub.
-3. Nome sugerido: `lista-tarefas-api`. Escolha **Root Directory: backend** e preset **FastAPI** (ou detecção automática). O `main.py` exporta o objeto `app`.
-4. Em Environment Variables, adicione `DATABASE_URL` com a URL real do PostgreSQL (com SSL conforme o provedor). Adicione `CORS_ORIGINS` inicialmente com `http://localhost:5173,http://127.0.0.1:5173`.
-5. Faça Deploy. Acesse a URL gerada e acrescente `/docs`. A tabela será criada quando a aplicação iniciar. Se o PostgreSQL não estiver configurado, a API recusa SQLite no ambiente da Vercel para evitar perda de registros.
+1. Crie um banco PostgreSQL no [Neon](https://console.neon.tech/) e copie sua URL de conexão (preferencialmente pooled e com SSL).
+2. No [Dashboard da Vercel](https://vercel.com/dashboard), crie um projeto importando o repositório. Escolha **Root Directory: backend** e preset FastAPI.
+3. Cadastre duas variáveis no projeto backend, em Settings → Environment Variables:
 
-**Não use SQLite no deploy:** o sistema de arquivos da função não é armazenamento persistente. Não coloque a senha do banco no GitHub ou na configuração do frontend.
+   | Variável | Valor |
+   |---|---|
+   | DATABASE_URL | URL real e secreta do PostgreSQL |
+   | CORS_ORIGINS | https://nilson-rodrigo.github.io |
 
-### Projeto 2 — frontend
+   A origem é somente o domínio, sem o caminho /lista-de-tarefas/. Caso queira permitir o ambiente local, acrescente `,http://localhost:5173`. Não use `*` por conveniência. Nunca publique a senha no GitHub ou frontend.
+4. Faça deploy e copie o domínio HTTPS real gerado para a API.
+5. Abra o domínio seguido de `/docs` para verificar o Swagger. A tabela de tarefas é criada no startup. A aplicação recusa SQLite no ambiente Vercel, para evitar perda de dados.
 
-1. Crie outro projeto na Vercel e importe o mesmo repositório.
-2. Nome sugerido: `lista-tarefas-web`. Escolha **Root Directory: frontend**, preset **Vite**, instalação `npm ci`, build `npm run build` e saída `dist`.
-3. Defina `VITE_API_URL` para a URL HTTPS do projeto backend, **sem** `/docs` ou `/tarefas`. Exemplo ilustrativo: `https://lista-tarefas-api.vercel.app`.
-4. Faça Deploy. Copie o domínio HTTPS efetivamente gerado para o frontend.
-5. No projeto backend, altere `CORS_ORIGINS` para a origem do frontend (por exemplo, `https://lista-tarefas-web.vercel.app`). Caso queira manter acesso local, adicione as origens localhost separadas por vírgula. Faça redeploy do backend para aplicar as variáveis.
-6. Abra o frontend, crie uma tarefa e recarregue a página. Consulte no Swagger, edite, conclua e exclua. Se houver erro de conexão no frontend, confira as URLs, permissões de deploy e CORS.
+### 3. Configurar GitHub Pages
 
-As URLs acima são apenas exemplos: use os domínios que a Vercel realmente gerar. Se o projeto backend estiver protegido por Deployment Protection, configure o acesso conforme o plano da sua conta, pois o navegador precisa alcançar a API.
+1. Abra o repositório no GitHub.
+2. Em **Settings → Pages**, seção **Build and deployment**, selecione **GitHub Actions** em Source.
+3. Em **Settings → Secrets and variables → Actions → Variables**, clique em **New repository variable** e defina:
+   - Name: `VITE_API_URL`
+   - Value: URL HTTPS real da API Vercel (sem /docs ou /tarefas/)
+4. Abra a aba **Actions**, escolha o workflow **Publicar frontend no GitHub Pages**, clique em **Run workflow** na main.
+5. Aguarde até o deploy ficar concluído. A URL esperada (se o nome e dono permanecerem os mesmos) é:
 
-Documentação oficial: [FastAPI na Vercel](https://vercel.com/docs/frameworks/backend/fastapi), [Vite na Vercel](https://vercel.com/docs/frameworks/frontend/vite), [PostgreSQL na Vercel](https://vercel.com/docs/postgres).
+   https://nilson-rodrigo.github.io/lista-de-tarefas/
 
-## 5. Demonstrar ao professor
+O workflow incluído instala as dependências, compila React com a base adequada ao nome do repositório e envia o conteúdo de frontend/dist ao GitHub Pages. Ele não envia o backend nem credenciais. A URL só funcionará depois de um deploy bem-sucedido e da configuração da API.
 
-1. Criar uma tarefa pela interface.
-2. Acessar o Swagger e executar GET /tarefas/ para demonstrar que a API persistiu o registro.
-3. Alterar a tarefa e marcar como concluída no frontend.
-4. Consultar e filtrar as tarefas.
-5. Excluir a tarefa e confirmar que o GET pelo ID retorna 404.
-6. Enviar um título vazio no POST pelo Swagger para demonstrar erro 422.
-7. Mostrar os arquivos `models.py`, `schemas.py`, `routers/tarefas.py`, o resultado dos testes e as duas aplicações na Vercel.
+Se o build falhar ou mostrar erro de conexão, revise a variável VITE_API_URL, a disponibilidade do backend Vercel, os logs e a configuração CORS. Alterar uma variável de build exige novo build/deploy. Não é preciso hospedar o frontend na Vercel quando o GitHub Pages é utilizado.
 
-## Decisões de implementação
+## Instalar no celular
 
-Separação do frontend e backend dá independência de execução e publicação. A API usa SQLAlchemy síncrono e cria o esquema inicial automaticamente com `create_all`, adequado a este CRUD pequeno. Em um sistema que evolua o schema, use migrações Alembic. O CORS restringe as origens reconhecidas pelo navegador, mas não substitui autenticação nem autorização.
+Depois de publicar por HTTPS e abrir o site, utilize o botão **Instalar aplicativo** na interface. No Android, também pode usar Chrome → menu ⋮ → Instalar app (ou Adicionar à tela inicial). No iPhone, use Safari → Compartilhar → Adicionar à Tela de Início (e marque a opção de abrir como aplicativo, se aparecer).
+
+O aplicativo é uma PWA, não um APK nativo nem um app da Play Store. A instalação adiciona um ícone à tela inicial e permite abrir a interface em modo independente. O CRUD precisa de conexão com a API.
+
+## Fontes
+
+- [GitHub Pages — configurar GitHub Actions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+- [Vite — deploy estático](https://vite.dev/guide/static-deploy)
+- [Vercel — FastAPI](https://vercel.com/docs/frameworks/backend/fastapi)
+- [MDN — instalação PWA](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Installing)
+
+## Validação desta versão
+
+- Backend: 17 testes automatizados aprovados em SQLite temporário, incluindo testes diretos do service e testes de API.
+- Frontend: build de produção bem-sucedido com base /lista-de-tarefas/; manifesto e service worker gerados.
+- Teste manual automatizado no navegador Chromium: CRUD completo com API real local, busca, filtro, orientações Jivas, som ativado/desativado, layout móvel de 390 px, service worker ativo e abertura do shell offline.
+- PostgreSQL remoto, GitHub Pages e Vercel deverão ser configurados e validados na conta da equipe.
