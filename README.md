@@ -1,6 +1,6 @@
 # Estação de Tarefas — API
 
-Projeto acadêmico de gerenciamento de tarefas para Programação para Internet II. Esta entrega contém a lógica da aplicação e a API FastAPI, sem interface frontend.
+Projeto acadêmico de gerenciamento de tarefas para Programação para Internet II. Esta entrega contém a lógica da aplicação e a API FastAPI.
 
 ## Regras e operações
 
@@ -52,4 +52,4 @@ cd backend
 python -m pytest -v
 ```
 
-O resultado mais recente nesta cópia: os dois testes isolados do service passaram. A suíte completa foi iniciada, mas ficou bloqueada no primeiro teste de integração neste ambiente; por isso, não há resultado aprovado para a suíte inteira.
+Os dois testes isolados do service passaram anteriormente. A suíte completa de 20 testes foi iniciada, mas ficou bloqueada no primeiro teste de integração neste ambiente; por isso, não há resultado aprovado para a suíte inteira.
