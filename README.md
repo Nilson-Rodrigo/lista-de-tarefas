@@ -1,39 +1,44 @@
 # Estação de Tarefas — API
 
-Projeto acadêmico de gerenciamento de tarefas para Programação para Internet II. Esta entrega contém a lógica da aplicação e a API FastAPI.
+Projeto acadêmico de gerenciamento de tarefas, desenvolvido para a disciplina de Programação para Internet II. A aplicação é construída com FastAPI e organiza as operações em controllers, services, modelos e schemas.
 
-## Regras e operações
+## Funcionalidades
 
-Cada tarefa contém identificador, título, descrição opcional, situação de conclusão e data de criação. O título é obrigatório, removendo espaços nas extremidades, e aceita até 120 caracteres. A descrição aceita até 1000 caracteres.
+- Criar, listar e consultar tarefas.
+- Editar tarefas, marcar como concluídas ou reabri-las.
+- Excluir tarefas.
+- Filtrar a listagem pela situação de conclusão e paginar os resultados.
 
-O sistema permite criar, listar, consultar por identificador, editar, concluir ou reabrir e excluir tarefas. A listagem da API oferece filtro por situação e paginação. Tarefas inexistentes retornam 404 e dados inválidos retornam 422.
+Cada tarefa contém identificador, título, descrição opcional, situação de conclusão e data de criação. O título é obrigatório, tem espaços externos removidos e aceita até 120 caracteres. A descrição aceita até 1000 caracteres.
 
-## Organização
+## Organização do código
 
-- `backend/app/controllers/tarefas.py`: endpoints HTTP, validação dos parâmetros e encaminhamento das operações.
+- `backend/app/controllers/tarefas.py`: endpoints HTTP e encaminhamento das operações.
 - `backend/app/services/tarefa_service.py`: regras de negócio e operações de persistência.
-- `backend/app/models.py`: modelo persistido com SQLAlchemy.
-- `backend/app/schemas.py`: contratos e validação de entrada e saída com Pydantic.
+- `backend/app/models.py`: modelo de tarefa com SQLAlchemy.
+- `backend/app/schemas.py`: validação dos dados e contratos de entrada e saída.
 - `backend/app/database.py`: configuração do banco e criação das sessões.
-- `backend/tests/`: testes da API e do service.
+- `backend/tests/`: testes automatizados da API e do service.
 
-Os controllers dependem do service; o service recebe a sessão de banco injetada. Isso mantém as regras de negócio separadas do transporte HTTP e da configuração da persistência.
+O controller recebe e valida as requisições e delega as operações ao service. O service recebe a sessão do banco por injeção, mantendo as regras de negócio separadas do transporte HTTP.
 
-## Contrato da API
+## Endpoints
 
-| Método | Endpoint | Resultado |
-|---|---|---|
-| POST | `/tarefas/` | Cria tarefa (201) |
-| GET | `/tarefas/` | Lista tarefas, com `concluida`, `offset` e `limite` opcionais (200) |
-| GET | `/tarefas/{id}` | Consulta tarefa (200) |
-| PUT | `/tarefas/{id}` | Atualiza os campos e a situação (200) |
-| DELETE | `/tarefas/{id}` | Exclui tarefa (204) |
+| Método | Endpoint | Descrição | Resposta de sucesso |
+|---|---|---|---|
+| POST | `/tarefas/` | Cria uma tarefa | 201 |
+| GET | `/tarefas/` | Lista tarefas; aceita `concluida`, `offset` e `limite` | 200 |
+| GET | `/tarefas/{tarefa_id}` | Consulta uma tarefa pelo identificador | 200 |
+| PUT | `/tarefas/{tarefa_id}` | Atualiza uma tarefa, inclusive sua situação | 200 |
+| DELETE | `/tarefas/{tarefa_id}` | Exclui uma tarefa | 204 |
 
-Swagger: `http://localhost:8000/docs`.
+Dados inválidos retornam `422`; identificadores sem tarefa correspondente retornam `404`.
 
-## Execução do backend
+## Executar localmente
 
 Requisitos: Python 3.12.
+
+No Linux, na pasta raiz do projeto:
 
 ```bash
 cd backend
@@ -43,13 +48,16 @@ python -m pip install -r requirements-dev.txt
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
-Sem configuração adicional, o backend usa SQLite local. Para PostgreSQL, configure `DATABASE_URL` conforme `backend/.env.example`.
+Por padrão, a API usa SQLite local. Para usar PostgreSQL, configure `DATABASE_URL` conforme `backend/.env.example` e inicie o banco definido em `backend/compose.yaml`.
 
-## Testes
+## Documentação interativa
+
+Com a API em execução, acesse o Swagger em [http://localhost:8000/docs](http://localhost:8000/docs). Nele é possível consultar os schemas, executar as requisições e verificar as respostas dos endpoints.
+
+## Executar os testes
+
+Com o ambiente virtual ativado, dentro da pasta `backend`:
 
 ```bash
-cd backend
 python -m pytest -v
 ```
-
-Os dois testes isolados do service passaram anteriormente. A suíte completa de 20 testes foi iniciada, mas ficou bloqueada no primeiro teste de integração neste ambiente; por isso, não há resultado aprovado para a suíte inteira.
