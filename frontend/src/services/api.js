@@ -1,4 +1,7 @@
+import { createLocalService } from "./local";
+
 export const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
+export const DATA_MODE = import.meta.env.VITE_DATA_MODE === "local" ? "local" : "api";
 
 async function request(path, options = {}) {
   try {
@@ -19,7 +22,7 @@ async function request(path, options = {}) {
   }
 }
 
-export const api = {
+export const remoteApi = {
   async listar() {
     const tarefas = [];
     for (let offset = 0; ; offset += 100) {
@@ -33,3 +36,5 @@ export const api = {
   atualizar: (id, dados) => request(`/tarefas/${id}`, { method: "PUT", body: JSON.stringify(dados) }),
   excluir: (id) => request(`/tarefas/${id}`, { method: "DELETE" }),
 };
+
+export const api = DATA_MODE === "local" ? createLocalService() : remoteApi;

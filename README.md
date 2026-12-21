@@ -11,7 +11,7 @@ O frontend React pode ser instalado no celular como PWA. Para a Guara Cloud, um 
 - Jivas: avatar original, orientação contextual e atalhos para ações reais do CRUD. Não é um chatbot de IA nem depende de chave de API.
 - Áudio ambiente espacial gerado pelo Web Audio API, opcional e ajustável. É uma interpretação artística, não uma gravação real de som no vácuo. O áudio não inicia sozinho e é interrompido quando a aba fica oculta.
 - Design responsivo com nebulosa e buraco negro, ilustração original e tema escuro.
-- PWA com ícones, manifesto, service worker e instalação pelo navegador. A interface pode abrir offline após uma visita bem-sucedida; consultar/salvar tarefas exige internet e uma API disponível. Não existe fila de sincronização offline.
+- PWA com ícones, manifesto, service worker e instalação pelo navegador. No modo `local`, o CRUD funciona sem internet após o carregamento e os dados ficam no armazenamento do navegador. No modo `api`, as tarefas são enviadas ao backend FastAPI e exigem conectividade.
 
 ## Arquitetura do projeto
 
@@ -95,7 +95,7 @@ docker compose ps
 
 Depois inicie o backend. Se a porta 5432 já estiver em uso, altere o mapeamento da porta e a URL em .env.
 
-**Terminal 2 — Frontend**:
+**Terminal 2 — Frontend (modo API)**:
 
 ```bash
 cd frontend
@@ -103,7 +103,7 @@ npm ci
 npm run dev
 ```
 
-Acesse http://localhost:5173. O backend deve permanecer em execução. Para alterar o domínio da API, copie `.env.example` para `.env` e ajuste `VITE_API_URL`. Teste a instalação PWA usando um build de produção, não o servidor Vite em desenvolvimento.
+Acesse http://localhost:5173. O backend deve permanecer em execução. Para alterar o domínio da API, copie `.env.example` para `.env` e ajuste `VITE_API_URL`. Para usar armazenamento local, execute `VITE_DATA_MODE=local npm run dev` (PowerShell: `$env:VITE_DATA_MODE="local"; npm run dev`). O modo padrão é `api`; escolha `local` para demonstração independente do backend.
 
 ## Testes
 
@@ -117,9 +117,13 @@ O banco dos testes é temporário e isolado da base de desenvolvimento ou de pro
 ```bash
 cd ../frontend
 npm ci
-npm run build
+npm test
+VITE_DATA_MODE=api npm run build
+VITE_DATA_MODE=local VITE_BASE_PATH=/lista-de-tarefas/ npm run build
 npm run preview
 ```
+
+Resultados desta entrega: testes do service local **2 aprovados**; builds de produção nos modos `api` e `local` **aprovados**, ambos com manifesto e service worker. A execução da suíte FastAPI foi tentada, mas o primeiro teste de integração ficou bloqueado sem avançar neste ambiente; os testes unitários do service passaram (2). Rode `cd backend && ./.venv/bin/pytest -v` ou instale `requirements-dev.txt` para repetir em um ambiente Python funcional.
 
 ## Publicação principal — Guara Cloud
 
@@ -144,63 +148,25 @@ docker run --rm -p 3000:3000 --env-file backend/.env feito-guara
 
 A URL do PostgreSQL precisa ser acessível **de dentro** do container; localhost aponta para o próprio container. A base é persistente no serviço do banco, não no container web. Use apenas dados fictícios enquanto não houver autenticação.
 
-## Publicação alternativa — GitHub Pages + Vercel
+## Demonstração — GitHub Pages
 
-> GitHub Pages publica arquivos estáticos. Não executa FastAPI/Python ou PostgreSQL. Neste projeto, o frontend fica no GitHub Pages; o backend na Vercel; e o banco PostgreSQL em um provedor persistente (por exemplo, Neon).
+**Demonstração online:** [https://nilson-rodrigo.github.io/lista-de-tarefas/](https://nilson-rodrigo.github.io/lista-de-tarefas/). O modo demonstração armazena as tarefas no `localStorage` do navegador e não utiliza Guara Cloud, Vercel ou Neon. Os dados não são compartilhados entre dispositivos ou navegadores e podem ser apagados ao limpar os dados do site. O modo `api` usa o backend real e a URL configurada em `VITE_API_URL`.
 
-### 1. Enviar a atualização ao GitHub
-
-Repositório: https://github.com/Nilson-Rodrigo/lista-de-tarefas
-
-Se ainda não houver código no repositório, abra a pasta raiz desta versão no VS Code e faça:
+Para publicar, configure **Settings → Pages → Build and deployment → Source: GitHub Actions**. O workflow `.github/workflows/pages.yml` compila com `VITE_DATA_MODE=local`, usa o base path `/lista-de-tarefas/` e publica os arquivos estáticos. Após o merge da branch `feat/demo-github-pages`, execute o workflow em Actions (ou habilite evento push para publicação automática). Nenhuma variável `VITE_API_URL` é necessária. A demonstração não inclui Swagger porque não executa o backend.
 
 ```bash
-git init
-git add .
-git commit -m "feat: lista de tarefas espacial com Jivas e PWA"
-git branch -M main
-git remote add origin https://github.com/Nilson-Rodrigo/lista-de-tarefas.git
-git push -u origin main
+cd frontend
+npm ci
+VITE_DATA_MODE=local VITE_BASE_PATH=/lista-de-tarefas/ npm run build
 ```
 
-Se já enviou a primeira versão, mantenha a pasta `.git` da cópia local. Crie a branch `feat/jivas-pwa`, copie os arquivos novos (inclusive `.github`) e remova apenas a pasta obsoleta `backend/app/routers`, que foi substituída por `controllers`. Preserve `.env` e dados locais. Confira as alterações com `git status` e `git diff`, faça commit/push e abra um pull request para main. Não force push.
-
-### 2. Criar banco persistente e implantar a API
-
-1. Crie um banco PostgreSQL no [Neon](https://console.neon.tech/) e copie sua URL de conexão (preferencialmente pooled e com SSL).
-2. No [Dashboard da Vercel](https://vercel.com/dashboard), crie um projeto importando o repositório. Escolha **Root Directory: backend** e preset FastAPI.
-3. Cadastre duas variáveis no projeto backend, em Settings → Environment Variables:
-
-   | Variável | Valor |
-   |---|---|
-   | DATABASE_URL | URL real e secreta do PostgreSQL |
-   | CORS_ORIGINS | https://nilson-rodrigo.github.io |
-
-   A origem é somente o domínio, sem o caminho /lista-de-tarefas/. Caso queira permitir o ambiente local, acrescente `,http://localhost:5173`. Não use `*` por conveniência. Nunca publique a senha no GitHub ou frontend.
-4. Faça deploy e copie o domínio HTTPS real gerado para a API.
-5. Abra o domínio seguido de `/docs` para verificar o Swagger. A tabela de tarefas é criada no startup. A aplicação recusa SQLite no ambiente Vercel, para evitar perda de dados.
-
-### 3. Configurar GitHub Pages
-
-1. Abra o repositório no GitHub.
-2. Em **Settings → Pages**, seção **Build and deployment**, selecione **GitHub Actions** em Source.
-3. Em **Settings → Secrets and variables → Actions → Variables**, clique em **New repository variable** e defina:
-   - Name: `VITE_API_URL`
-   - Value: URL HTTPS real da API Vercel (sem /docs ou /tarefas/)
-4. Abra a aba **Actions**, escolha o workflow **Publicar frontend no GitHub Pages**, clique em **Run workflow** na main.
-5. Aguarde até o deploy ficar concluído. A URL esperada (se o nome e dono permanecerem os mesmos) é:
-
-   https://nilson-rodrigo.github.io/lista-de-tarefas/
-
-O workflow manual incluído instala as dependências, compila React com a base adequada ao nome do repositório e envia o conteúdo de frontend/dist ao GitHub Pages. Ele não envia o backend nem credenciais. A URL só funcionará depois de um deploy bem-sucedido e da configuração da API.
-
-Se o build falhar ou mostrar erro de conexão, revise a variável VITE_API_URL, a disponibilidade do backend Vercel, os logs e a configuração CORS. Alterar uma variável de build exige novo build/deploy. Não é preciso hospedar o frontend na Vercel quando o GitHub Pages é utilizado.
+Para usar a API real em outro deploy, configure `VITE_DATA_MODE=api` e `VITE_API_URL`. O Swagger fica em `${VITE_API_URL}/docs` (localmente: http://localhost:8000/docs).
 
 ## Instalar no celular
 
 Depois de publicar por HTTPS e abrir o site, utilize o botão **Instalar aplicativo** na interface. No Android, também pode usar Chrome → menu ⋮ → Instalar app (ou Adicionar à tela inicial). No iPhone, use Safari → Compartilhar → Adicionar à Tela de Início (e marque a opção de abrir como aplicativo, se aparecer).
 
-O aplicativo é uma PWA, não um APK nativo nem um app da Play Store. A instalação adiciona um ícone à tela inicial e permite abrir a interface em modo independente. O CRUD precisa de conexão com a API.
+O aplicativo é uma PWA, não um APK nativo nem um app da Play Store. A instalação adiciona um ícone à tela inicial e permite abrir a interface em modo independente. No modo demonstração o CRUD funciona offline após o primeiro carregamento; no modo API depende de conexão com o backend.
 
 ## Fontes
 
@@ -211,7 +177,6 @@ O aplicativo é uma PWA, não um APK nativo nem um app da Play Store. A instala�
 
 ## Validação desta versão
 
-- Backend: 17 testes automatizados aprovados em SQLite temporário, incluindo testes diretos do service e testes de API.
-- Frontend: build de produção bem-sucedido com base /lista-de-tarefas/; manifesto e service worker gerados.
-- Teste manual automatizado no navegador Chromium: CRUD completo com API real local, busca, filtro, orientações Jivas, som ativado/desativado, layout móvel de 390 px, service worker ativo e abertura do shell offline.
-- PostgreSQL remoto e a publicação na Guara Cloud ou nas plataformas alternativas deverão ser validados na conta da equipe.
+- Backend: a suíte total de 20 testes foi iniciada, mas travou no primeiro teste de integração neste ambiente; os 2 testes isolados do service passaram. Não há resultado efetivo de CRUD end-to-end nesta execução.
+- Frontend: 2 testes do service LocalStorage passaram; builds `api` e `local` passaram; manifesto e service worker foram gerados. O modo de base `/lista-de-tarefas/` também compilou.
+- Não foi possível validar visualmente em navegador real ou dispositivo móvel nesta sessão. A instalação PWA conserva os ativos existentes, mas compatibilidade e uso em aparelhos devem ser conferidos após publicação HTTPS.
