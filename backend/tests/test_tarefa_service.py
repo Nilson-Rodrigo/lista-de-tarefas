@@ -1,35 +1,34 @@
-"""Testes do service sem HTTP/FastAPI."""
-import pytest
-from sqlalchemy.orm import Session
+"""Testes do service, sem requisições HTTP."""
 
-from app.database import Base, criar_engine
-from app.schemas import TarefaAtualizar, TarefaCriar
-from app.services.tarefa_service import TarefaNaoEncontrada, TarefaService
+import pytest
+
+from app.models import Usuario
+from app.schemas import FiltroTarefas, TarefaAtualizar, TarefaCriar
+from app.services.exceptions import TarefaNaoEncontrada
+from app.services.tarefa_service import TarefaService
 
 
 @pytest.fixture
-def servico(tmp_path):
-    engine = criar_engine(f"sqlite:///{tmp_path / 'service.db'}")
-    Base.metadata.create_all(engine)
-    try:
-        with Session(engine) as banco:
-            yield TarefaService(banco)
-    finally:
-        engine.dispose()
+async def servico(app):
+    async with app.state.session_factory() as banco:
+        conta = Usuario(email="service@example.com", senha_hash="fixture-nao-utilizada")
+        banco.add(conta)
+        await banco.commit()
+        yield TarefaService(banco, conta.id)
 
 
-def test_service_cria_e_conclui(servico):
-    tarefa = servico.criar(TarefaCriar(titulo="Planejar missão"))
-    assert tarefa.concluida is False
-    atualizada = servico.atualizar(
+async def test_service_cria_e_conclui(servico):
+    tarefa = await servico.criar(TarefaCriar(titulo="Planejar missão"))
+    assert not tarefa.concluida
+    atualizada = await servico.atualizar(
         tarefa.id, TarefaAtualizar(titulo=tarefa.titulo, concluida=True)
     )
-    assert atualizada.concluida is True
-    assert servico.listar(concluida=True)[0].id == tarefa.id
+    assert atualizada.concluida
+    assert (await servico.listar(FiltroTarefas(concluida=True)))[0].id == tarefa.id
 
 
-def test_service_exclui_e_sinaliza_ausencia(servico):
-    tarefa = servico.criar(TarefaCriar(titulo="Tarefa temporária"))
-    servico.excluir(tarefa.id)
+async def test_service_exclui_e_sinaliza_ausencia(servico):
+    tarefa = await servico.criar(TarefaCriar(titulo="Tarefa temporária"))
+    await servico.excluir(tarefa.id)
     with pytest.raises(TarefaNaoEncontrada):
-        servico.buscar(tarefa.id)
+        await servico.buscar(tarefa.id)

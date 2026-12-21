@@ -1,0 +1,14 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+exclude = ["migrations/script.py.mako"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.taskipy.tasks]
+run = "python -m uvicorn app.main:app --reload --port 8000"
+migrate = "alembic upgrade head"
+lint = "ruff check . && ruff format --check ."
+format = "ruff check --fix . && ruff format ."
+test = "python -m pytest -v --cov=app --cov-report=term-missing --cov-fail-under=80"
