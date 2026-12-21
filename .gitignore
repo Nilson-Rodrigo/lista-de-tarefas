@@ -10,3 +10,5 @@ node_modules/
 dist/
 .env.local
 .env.*.local
+
+.ruff_cache/

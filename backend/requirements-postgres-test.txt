@@ -1,0 +1,2 @@
+-r requirements-dev.txt
+testcontainers[postgres]>=4,<5
