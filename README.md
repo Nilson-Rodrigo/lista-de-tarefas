@@ -1,6 +1,6 @@
-# feito. — Estação de Tarefas
+# Estação de Tarefas — API
 
-Projeto acadêmico de gerenciamento de tarefas, desenvolvido para Programação para Internet II. Este README descreve a lógica da aplicação, o contrato da API e a execução dos testes.
+Projeto acadêmico de gerenciamento de tarefas para Programação para Internet II. Esta entrega contém a lógica da aplicação e a API FastAPI, sem interface frontend.
 
 ## Regras e operações
 
@@ -15,7 +15,7 @@ O sistema permite criar, listar, consultar por identificador, editar, concluir o
 - `backend/app/models.py`: modelo persistido com SQLAlchemy.
 - `backend/app/schemas.py`: contratos e validação de entrada e saída com Pydantic.
 - `backend/app/database.py`: configuração do banco e criação das sessões.
-- `backend/tests/`: testes da API, do service e da integração com os arquivos estáticos.
+- `backend/tests/`: testes da API e do service.
 
 Os controllers dependem do service; o service recebe a sessão de banco injetada. Isso mantém as regras de negócio separadas do transporte HTTP e da configuração da persistência.
 
@@ -53,9 +53,3 @@ python -m pytest -v
 ```
 
 O resultado mais recente nesta cópia: os dois testes isolados do service passaram. A suíte completa foi iniciada, mas ficou bloqueada no primeiro teste de integração neste ambiente; por isso, não há resultado aprovado para a suíte inteira.
-
-## Persistência local do modo de demonstração
-
-O service do modo local implementa o mesmo contrato de operações da API usando `localStorage` do navegador. Os dados permanecem no navegador e não são compartilhados com o banco do backend. A lógica do service local tem dois testes automatizados cobrindo CRUD, persistência entre instâncias e erros de validação.
-
-Validação realizada nesta cópia: os dois testes do service local passaram e os builds frontend nos modos `api` e `local` passaram. A suíte completa do backend e o uso em dispositivo móvel ainda precisam ser validados em ambiente adequado.
